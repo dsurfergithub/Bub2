@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { fmtDate, hexToRgb, isDormant, isReady } from '../lib/util'
+import { fmtDate, hexToRgb, isDormant, isReady, progressOf } from '../lib/util'
 import { sfx } from '../lib/feedback'
 
 const PRESS_MS = 1500
@@ -186,10 +186,13 @@ export default function BubbleCanvas({ thoughts, categories, onOpen, onComplete,
           const dormant = isDormant(t)
           const ready = isReady(t)
           const done = t.nodos.filter(n => n.completado).length
+          const p = progressOf(t)
+          const working = p > 0 && p < 1
           const cls = [
             'bubble',
             dormant && 'is-dormant',
             ready && 'is-ready',
+            working && 'is-working',
             pressing === t.id && 'is-pressing',
             popping === t.id && 'is-popping',
           ].filter(Boolean).join(' ')
@@ -197,14 +200,30 @@ export default function BubbleCanvas({ thoughts, categories, onOpen, onComplete,
             <div
               key={t.id}
               ref={el => (el ? nodes.current.set(t.id, el) : nodes.current.delete(t.id))}
-              className={`bubble-pos ${initialIds.current.has(t.id) ? '' : 'is-new'}`}
-              style={{ width: s.size, height: s.size, transform: `translate3d(${s.x - s.size / 2}px,${s.y - s.size / 2}px,0)`, '--rgb': hexToRgb(c?.color) }}
+              className={`bubble-pos ${initialIds.current.has(t.id) ? '' : 'is-new'} ${working && popping !== t.id ? 'is-working' : ''}`}
+              style={{
+                width: s.size, height: s.size,
+                transform: `translate3d(${s.x - s.size / 2}px,${s.y - s.size / 2}px,0)`,
+                '--rgb': hexToRgb(c?.color),
+                // The closer to done, the faster and brighter it glows.
+                '--p': p.toFixed(3),
+                '--pulse': `${(3.4 - p * 1.9).toFixed(2)}s`,
+              }}
             >
+              {working && popping !== t.id && (
+                <>
+                  <span className="aura" aria-hidden="true" />
+                  <span className="aura late" aria-hidden="true" />
+                  <span className="orbit" aria-hidden="true">
+                    {Array.from({ length: 1 + Math.floor(p * 3) }, (_, k) => <i key={k} style={{ '--k': k }} />)}
+                  </span>
+                </>
+              )}
               <div
                 className={cls}
                 role="button"
                 tabIndex={0}
-                aria-label={`${c?.nombre || ''}: ${t.texto}. Toca para abrir, mantén para marcar como cumplida.`}
+                aria-label={`${c?.nombre || ''}: ${t.texto}.${working ? ` ${Math.round(p * 100)}% hecho.` : ''} Toca para abrir, mantén para marcar como cumplida.`}
                 onPointerDown={e => onPointerDown(t.id, e)}
                 onPointerMove={onPointerMove}
                 onPointerUp={() => onPointerUp(t.id)}
@@ -216,13 +235,19 @@ export default function BubbleCanvas({ thoughts, categories, onOpen, onComplete,
                 <svg className="press-ring" viewBox="0 0 100 100" aria-hidden="true">
                   <circle cx="50" cy="50" r="48" pathLength="100" />
                 </svg>
+                {working && (
+                  <svg className="progress-ring" viewBox="0 0 100 100" aria-hidden="true">
+                    <circle className="track" cx="50" cy="50" r="47" pathLength="100" />
+                    <circle className="fill" cx="50" cy="50" r="47" pathLength="100" style={{ strokeDashoffset: 100 - p * 100 }} />
+                  </svg>
+                )}
                 <span className="bubble-emoji" aria-hidden="true">{c?.emoji}</span>
                 {dormant && <span className="bubble-badge" title="Dormida">💤</span>}
                 {ready && !dormant && <span className="bubble-badge" title="Todos los pasos hechos">✨</span>}
                 <span className={`bubble-text ${s.size > 130 ? 'lg' : ''}`}>{t.texto}</span>
                 <span className="bubble-meta">
                   {fmtDate(t.fecha)}
-                  {t.nodos.length > 0 && <b> · {done}/{t.nodos.length}</b>}
+                  {t.nodos.length > 0 && <b> · {working ? `${Math.round(p * 100)}%` : `${done}/${t.nodos.length}`}</b>}
                 </span>
               </div>
             </div>

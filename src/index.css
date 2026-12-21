@@ -133,9 +133,9 @@ a { color: var(--accent); }
 .empty-sub { font-size: 13px; color: var(--faint); }
 @keyframes floatY { 50% { transform: translateY(-10px); } }
 
-.bubble-pos { position: absolute; left: 0; top: 0; will-change: transform; z-index: 2; }
+.bubble-pos { --rgb: 99, 179, 237; position: absolute; left: 0; top: 0; will-change: transform; z-index: 2; }
 .bubble {
-  --rgb: 99, 179, 237;
+  /* --rgb comes from .bubble-pos (the category colour). */
   position: relative; width: 100%; height: 100%; border-radius: 50%;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 14px 12px; text-align: center; cursor: pointer; touch-action: pan-y;
@@ -536,4 +536,94 @@ a { color: var(--accent); }
 
 @media (prefers-reduced-motion: reduce) {
   .splash, .fizz { display: none; }
+}
+
+/* ─── v3.2: category colours and bubbles in progress ──────────────────────── */
+.cat-color {
+  width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.5), transparent 40%), rgb(var(--rgb));
+  box-shadow: 0 0 10px rgba(var(--rgb), .55), inset 0 0 0 2px rgba(0,0,0,.2);
+  transition: transform .2s var(--ease-spring);
+}
+.cat-color:active { transform: scale(.9); }
+.swatch.custom {
+  position: relative; overflow: hidden; cursor: pointer;
+  background: conic-gradient(#f87171, #fbbf24, #a3e635, #34d399, #38bdf8, #a78bfa, #f472b6, #f87171);
+}
+.swatch.custom.on { box-shadow: 0 0 0 3px rgb(var(--rgb)), 0 0 12px rgb(var(--rgb)); }
+.swatch.custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: none; padding: 0; }
+.cat-preview { display: flex; align-items: center; gap: 12px; }
+.cat-preview-bubble {
+  width: 52px; height: 52px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 20px;
+  background:
+    radial-gradient(circle at 30% 24%, rgba(255,255,255,.34), rgba(255,255,255,0) 24%),
+    radial-gradient(circle at 72% 82%, rgba(var(--rgb), .45), rgba(var(--rgb), 0) 60%),
+    rgba(var(--rgb), .12);
+  border: 1.5px solid rgba(var(--rgb), .7); box-shadow: 0 0 16px rgba(var(--rgb), .35);
+  animation: floatY 4s ease-in-out infinite;
+}
+
+/* Progress ring drawn on the bubble's edge. */
+.progress-ring { position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); transform: rotate(-90deg); pointer-events: none; overflow: visible; }
+.progress-ring circle { fill: none; stroke-width: 3.2; stroke-linecap: round; }
+.progress-ring .track { stroke: rgba(var(--rgb), .14); }
+.progress-ring .fill {
+  stroke: rgb(var(--rgb)); stroke-dasharray: 100;
+  filter: drop-shadow(0 0 3px rgb(var(--rgb)));
+  transition: stroke-dashoffset .8s var(--ease-out);
+}
+.is-pressing .progress-ring { opacity: 0; }
+
+/* Bubbles with work in progress glow, emanate rings and sparkle. */
+.bubble.is-working {
+  animation: popIn .5s var(--ease-spring) both, workGlow var(--pulse) ease-in-out .5s infinite;
+}
+@keyframes workGlow {
+  0%, 100% { box-shadow: 0 0 18px rgba(var(--rgb), .25), inset 0 0 22px rgba(var(--rgb), .16), inset 0 1px 0 rgba(255,255,255,.2); }
+  50% {
+    box-shadow: 0 0 calc(22px + var(--p) * 26px) rgba(var(--rgb), calc(.35 + var(--p) * .4)),
+      inset 0 0 calc(24px + var(--p) * 14px) rgba(var(--rgb), .3), inset 0 1px 0 rgba(255,255,255,.28);
+    filter: brightness(calc(1.05 + var(--p) * .15));
+  }
+}
+.aura {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: -1;
+  border: 1.5px solid rgba(var(--rgb), .55);
+  background: radial-gradient(circle, rgba(var(--rgb), 0) 55%, rgba(var(--rgb), .14) 70%, rgba(var(--rgb), 0) 72%);
+  animation: emanate var(--pulse) var(--ease-out) infinite;
+}
+.aura.late { animation-delay: calc(var(--pulse) / 2); }
+@keyframes emanate {
+  0% { transform: scale(1); opacity: calc(.5 + var(--p) * .4); }
+  100% { transform: scale(calc(1.35 + var(--p) * .35)); opacity: 0; }
+}
+.orbit { position: absolute; inset: -6px; pointer-events: none; animation: spin calc(var(--pulse) * 3) linear infinite; }
+.orbit i {
+  position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 6px 2px rgba(var(--rgb), .9), 0 0 12px rgba(var(--rgb), .7);
+  transform: rotate(calc(var(--k) * 120deg)) translateY(calc(-50% - 50cqmin));
+  animation: twinkleGlint 1.4s ease-in-out infinite; animation-delay: calc(var(--k) * .45s);
+}
+.bubble-pos { container-type: size; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes twinkleGlint { 0%, 100% { opacity: .25; scale: .6; } 50% { opacity: 1; scale: 1.25; } }
+
+/* Progress bar in the detail sheet. */
+.progress { position: relative; flex-shrink: 0; height: 26px; border-radius: 999px; overflow: hidden; background: rgba(var(--rgb), .1); border: 1px solid rgba(var(--rgb), .3); }
+.progress-bar {
+  position: absolute; inset: 0; width: calc(var(--p) * 100%); border-radius: inherit;
+  background: linear-gradient(90deg, rgba(var(--rgb), .45), rgba(var(--rgb), .85));
+  box-shadow: 0 0 14px rgba(var(--rgb), .55); transition: width .6s var(--ease-out);
+}
+.progress-bar::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.35) 50%, transparent 80%);
+  animation: barShine 2.4s ease-in-out infinite;
+}
+@keyframes barShine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.progress-label { position: relative; display: flex; align-items: center; height: 100%; padding: 0 12px; font-size: 12px; font-weight: 900; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.progress.full { animation: readyPulse 2.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .aura, .orbit { display: none; }
 }
