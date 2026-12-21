@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import Sheet from './Sheet'
 import { buildTextExport, copyText, downloadBackup } from '../lib/export'
 import { parseBackup } from '../lib/storage'
+import { sfx } from '../lib/feedback'
 
 export default function ExportSheet({ data, onImport, notify, onClose }) {
   const [includeDone, setIncludeDone] = useState(false)
@@ -13,6 +14,7 @@ export default function ExportSheet({ data, onImport, notify, onClose }) {
 
   const copy = async () => {
     const ok = await copyText(text, areaRef.current)
+    sfx(ok ? 'copy' : 'error')
     notify(ok ? 'Lista copiada. Ya puedes pegarla donde quieras.' : 'No se pudo copiar. Selecciona el texto y cópialo a mano.')
   }
 
@@ -51,7 +53,7 @@ export default function ExportSheet({ data, onImport, notify, onClose }) {
         <h3 className="section-title">Copia de seguridad</h3>
         <p className="muted small">Guarda un archivo con todo (sin tu API key) para pasarlo a otro móvil o navegador.</p>
         <div className="row-actions">
-          <button className="btn soft grow" onClick={() => { downloadBackup(data); notify('Copia descargada.') }}>⬇ Descargar copia</button>
+          <button className="btn soft grow" onClick={() => { downloadBackup(data); sfx('copy'); notify('Copia descargada.') }}>⬇ Descargar copia</button>
           <button className="btn soft grow" onClick={() => fileRef.current?.click()}>⬆ Importar copia</button>
         </div>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onFile} />

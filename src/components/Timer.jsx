@@ -164,8 +164,13 @@ export default function Timer({ timer, data, onToggleRun, onDone, onSkip, onRemo
 
       {finished && (
         <div className="now-card done-card">
+          <div className="confetti" aria-hidden="true">
+            {Array.from({ length: 16 }, (_, k) => (
+              <i key={k} style={{ left: `${(k * 37) % 100}%`, '--s': `${6 + (k % 5) * 3}px`, '--d': `${1.6 + (k % 4) * 0.35}s`, '--delay': `${(k % 6) * 0.12}s`, '--h': `${(k * 47) % 360}` }} />
+            ))}
+          </div>
           <p className="now-text">🎉 Sesión terminada</p>
-          <p className="muted small">{done} hechas{unfinished ? ` · ${unfinished} sin terminar` : ''}</p>
+          <p className="muted small">{done} {done === 1 ? 'hecha' : 'hechas'}{unfinished ? ` · ${unfinished} sin terminar` : ''}</p>
           <div className="row-actions">
             <button className="btn ghost grow" onClick={onClear}>Vaciar minutero</button>
             {unfinished > 0 && <button className="btn primary grow" onClick={onRetry}>Repetir pendientes</button>}

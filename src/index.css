@@ -454,3 +454,86 @@ a { color: var(--accent); }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .bubble.is-pressing .press-ring circle { animation-duration: 1.5s !important; }
 }
+
+/* ─── v3.1: logo, splash and extra motion ─────────────────────────────────── */
+.brand h1 { display: flex; align-items: center; gap: 8px; }
+.brand-logo { flex-shrink: 0; filter: drop-shadow(0 0 8px rgba(124,196,255,.45)); animation: logoFloat 5s ease-in-out infinite; }
+.brand-logo .logo-small { animation: logoOrbit 5s ease-in-out infinite; transform-origin: 384px 132px; }
+@keyframes logoFloat { 50% { transform: translateY(-2px) rotate(-4deg); } }
+@keyframes logoOrbit { 50% { transform: translate(-6px, 6px) scale(.92); } }
+
+.splash {
+  position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: radial-gradient(60% 50% at 50% 45%, #13205a 0%, #05091a 70%);
+  animation: splashOut .45s ease-in 1.05s forwards;
+}
+.splash-logo { animation: splashPop .8s var(--ease-spring) both; filter: drop-shadow(0 0 24px rgba(124,196,255,.55)); }
+.splash-logo .logo-small { animation: splashRise .9s var(--ease-out) .15s both; }
+.splash-logo .logo-tiny { animation: splashRise .9s var(--ease-out) .3s both; }
+.splash-title {
+  font-size: 30px; font-weight: 900; letter-spacing: -0.6px;
+  background: linear-gradient(100deg, #ffffff 30%, #b9dcff 65%, #d8c8ff); -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: fadeUp .6s var(--ease-out) .3s both;
+}
+@keyframes splashPop { 0% { transform: scale(.2); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 80% { transform: scale(.97); } 100% { transform: scale(1); } }
+@keyframes splashRise { from { transform: translateY(60px) scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes splashOut { to { opacity: 0; transform: scale(1.06); visibility: hidden; } }
+
+.fizz {
+  position: absolute; bottom: -20px; border-radius: 50%;
+  border: 1px solid rgba(186, 220, 255, 0.35);
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.35), rgba(124,196,255,.05) 60%);
+  animation: fizzUp linear infinite; opacity: 0;
+}
+@keyframes fizzUp {
+  0% { transform: translate(0, 0); opacity: 0; }
+  10% { opacity: .55; }
+  50% { transform: translate(var(--sway), -55vh); }
+  90% { opacity: .35; }
+  100% { transform: translate(0, -110vh); opacity: 0; }
+}
+
+/* A ring of water spreads out when a bubble is born. */
+.bubble-pos.is-new::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  border: 2px solid rgba(var(--rgb), .7); animation: ripple 1s var(--ease-out) .1s both;
+}
+@keyframes ripple { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.9); opacity: 0; } }
+
+.check.pop { animation: checkPop .38s var(--ease-spring); }
+.check.pop::after {
+  content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--ok);
+  animation: ripple .55s var(--ease-out) both; pointer-events: none;
+}
+@keyframes checkPop { 0% { transform: scale(.6); } 60% { transform: scale(1.22); } 100% { transform: scale(1.05); } }
+
+.step { animation: fadeUp .38s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.micro { animation: fadeUp .3s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
+.step-row { position: relative; overflow: hidden; }
+.step.done > .step-row:has(.check.pop)::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgba(52,211,153,.18) 50%, transparent 70%);
+  animation: shimmer .9s var(--ease-out) both;
+}
+@keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+.fab { animation: fabGlow 3.2s ease-in-out infinite; }
+@keyframes fabGlow { 50% { box-shadow: 0 8px 36px rgba(140, 120, 255, 0.65), inset 0 1px 0 rgba(255,255,255,.35); } }
+
+.done-card { position: relative; overflow: hidden; }
+.confetti { position: absolute; inset: 0; pointer-events: none; }
+.confetti i {
+  position: absolute; bottom: -12px; width: var(--s); height: var(--s); border-radius: 50%;
+  border: 1.5px solid hsla(var(--h), 90%, 75%, .9); background: hsla(var(--h), 90%, 70%, .25);
+  animation: confettiUp var(--d) var(--ease-out) var(--delay) both;
+}
+@keyframes confettiUp { from { transform: translateY(0) scale(.4); opacity: 1; } to { transform: translateY(-190px) scale(1.1); opacity: 0; } }
+
+.tabs button { position: relative; }
+.tabs button.on { animation: tabOn .3s var(--ease-spring); }
+@keyframes tabOn { from { transform: scale(.92); } }
+.chip.on { animation: tabOn .3s var(--ease-spring); }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash, .fizz { display: none; }
+}

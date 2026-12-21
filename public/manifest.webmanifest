@@ -1,0 +1,17 @@
+{
+  "name": "Bubbulú",
+  "short_name": "Bubbulú",
+  "description": "Suelta tus pensamientos como burbujas y conviértelos en pasos y tareas de 2 minutos.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#05091a",
+  "theme_color": "#05091a",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

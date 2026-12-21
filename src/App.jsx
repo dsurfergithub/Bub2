@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import BubbleCanvas from './components/BubbleCanvas'
 import Composer from './components/Composer'
 import Detail from './components/Detail'
@@ -8,12 +8,14 @@ import ExportSheet from './components/ExportSheet'
 import Archive from './components/Archive'
 import Stats from './components/Stats'
 import Toast from './components/Toast'
+import Logo from './components/Logo'
 import {
   DEFAULT_CATEGORIES, loadData, loadSettings, loadTimer, saveData, saveSettings, saveTimer,
 } from './lib/storage'
+import { configureFeedback, sfx, unlockAudio } from './lib/feedback'
 import { aiDecompose, aiMicro, aiReview, aiThemes, errorMessage, hasKey, needsSettings } from './lib/ai'
 import {
-  advance, current, emptyTimer, enqueue, freeSlots, remainingOf, removeAt, retryUnfinished, sanitizeTimer, toggleRun,
+  advance, current, emptyTimer, enqueue, freeSlots, isFinished, remainingOf, removeAt, retryUnfinished, sanitizeTimer, toggleRun,
 } from './lib/timer'
 import { daysBetween, daysSince, fmtClock, nowISO, uid } from './lib/util'
 
@@ -53,6 +55,28 @@ function TimerPill({ timer, onClick }) {
   )
 }
 
+// Tiny bubbles rising in the background (decoration only).
+const FIZZ = Array.from({ length: 14 }, (_, i) => ({
+  left: `${(i * 53 + 7) % 100}%`,
+  size: 4 + ((i * 7) % 9),
+  dur: 14 + ((i * 5) % 12),
+  delay: -((i * 3.7) % 20),
+  sway: 10 + ((i * 11) % 24),
+}))
+
+function Splash({ onDone }) {
+  useEffect(() => {
+    const t = setTimeout(onDone, 1500)
+    return () => clearTimeout(t)
+  }, [onDone])
+  return (
+    <div className="splash" onClick={onDone} aria-hidden="true">
+      <Logo size={132} className="splash-logo" />
+      <div className="splash-title">Bubbulú</div>
+    </div>
+  )
+}
+
 export default function App() {
   const [data, setData] = useState(loadData)
   const [settings, setSettings] = useState(loadSettings)
@@ -67,10 +91,20 @@ export default function App() {
   const [popRequest, setPopRequest] = useState(null)
   const [toast, setToast] = useState(null)
   const reducedMotion = useReducedMotion()
+  const [splash, setSplash] = useState(() => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  const endSplash = useCallback(() => setSplash(false), [])
 
   useEffect(() => { saveData(data) }, [data])
   useEffect(() => { saveSettings(settings) }, [settings])
   useEffect(() => { saveTimer(timer) }, [timer])
+  useEffect(() => { configureFeedback(settings) }, [settings])
+
+  // Browsers only allow sound after the first tap.
+  useEffect(() => {
+    const unlock = () => unlockAudio()
+    window.addEventListener('pointerdown', unlock, { once: true })
+    return () => window.removeEventListener('pointerdown', unlock)
+  }, [])
 
   const active = useMemo(() => data.thoughts.filter(t => t.estado === 'activo'), [data.thoughts])
   const doneCount = useMemo(() => data.thoughts.filter(t => t.estado === 'cumplido').length, [data.thoughts])
@@ -85,7 +119,7 @@ export default function App() {
   const commit = (fn, msg) => {
     const before = data
     setData(fn)
-    if (msg) notify(msg, { label: 'Deshacer', run: () => setData(before) })
+    if (msg) notify(msg, { label: 'Deshacer', run: () => { sfx('undo'); setData(before) } })
   }
 
   const updateThought = (id, fn) => setData(d => ({ ...d, thoughts: d.thoughts.map(t => (t.id === id ? fn(t) : t)) }))
@@ -93,7 +127,7 @@ export default function App() {
 
   // ─── Sheets ────────────────────────────────────────────────────────────────
   const closeSheet = useCallback(() => setSheet(null), [])
-  const openDetail = id => { setSelectedId(id); setAiError(null); setSheet('detail') }
+  const openDetail = id => { sfx('open'); setSelectedId(id); setAiError(null); setSheet('detail') }
   const openSettings = (notice = null) => { setSettingsNotice(notice); setSettingsOpen(true) }
   const closeSettings = useCallback(() => { setSettingsOpen(false); setSettingsNotice(null) }, [])
   const openTimer = () => setSheet('timer')
@@ -103,19 +137,28 @@ export default function App() {
     setData(d => ({ ...d, thoughts: [...d.thoughts, { id: uid(), texto, fecha: nowISO(), categoria, estado: 'activo', cerradoEn: null, nodos: [] }] }))
     setSheet(null)
     setView('canvas')
+    sfx('create')
   }
   const setEstado = (id, estado) => t => (t.id === id ? { ...t, estado, cerradoEn: estado === 'activo' ? null : nowISO() } : t)
 
   const completeThought = id => commit(d => ({ ...d, thoughts: d.thoughts.map(setEstado(id, 'cumplido')) }), '✨ Burbuja cumplida')
   const requestComplete = id => { setSheet(null); setView('canvas'); setPopRequest(id) }
   const deleteThought = id => {
+    sfx('trash')
     setSheet(null)
     commit(d => ({ ...d, thoughts: d.thoughts.map(setEstado(id, 'eliminado')) }), 'Burbuja enviada a la papelera')
   }
-  const restoreThought = id => commit(d => ({ ...d, thoughts: d.thoughts.map(setEstado(id, 'activo')) }), '↩ Burbuja restaurada')
-  const purgeThought = id => commit(d => ({ ...d, thoughts: d.thoughts.filter(t => t.id !== id) }), 'Borrada para siempre')
+  const restoreThought = id => {
+    sfx('create')
+    commit(d => ({ ...d, thoughts: d.thoughts.map(setEstado(id, 'activo')) }), '↩ Burbuja restaurada')
+  }
+  const purgeThought = id => {
+    sfx('trash')
+    commit(d => ({ ...d, thoughts: d.thoughts.filter(t => t.id !== id) }), 'Borrada para siempre')
+  }
   const emptyTrash = () => {
     if (!window.confirm('¿Borrar para siempre todo lo que hay en la papelera?')) return
+    sfx('trash')
     commit(d => ({ ...d, thoughts: d.thoughts.filter(t => t.estado !== 'eliminado') }), 'Papelera vaciada')
   }
 
@@ -149,10 +192,12 @@ export default function App() {
     const res = enqueue(timer, items)
     setTimer(res.timer)
     if (!res.added) {
+      sfx('error')
       notify(res.overflow ? '⏱ El minutero está lleno: máximo 20 minutos.' : 'Esas subtareas ya están en el minutero.')
       return
     }
     const mins = res.timer.queue.length * 2
+    sfx('whoosh')
     notify(`⏱ ${res.added} al minutero · ${mins} de 20 min${res.overflow ? ` · ${res.overflow} no caben` : ''}`, { label: 'Abrir', run: openTimer })
   }
 
@@ -161,7 +206,7 @@ export default function App() {
     if (!q) return
     setMicroDone(q.tid, q.nid, q.mid, true)
     setTimer(t => advance(t, 'done'))
-    if (navigator.vibrate) navigator.vibrate(25)
+    sfx('pop')
   }
 
   // A running slot that runs out pops and the next one starts.
@@ -169,11 +214,29 @@ export default function App() {
     if (!timer.running || !timer.endsAt) return
     const id = setTimeout(() => {
       setTimer(t => (t.running && t.endsAt <= Date.now() + 50 ? advance(t, 'timeout') : t))
-      if (navigator.vibrate) navigator.vibrate([60, 60, 60])
+      sfx('timeUp')
       notify('⌛ Se acabaron los 2 minutos · siguiente tarea')
     }, Math.max(0, timer.endsAt - Date.now()))
     return () => clearTimeout(id)
   }, [timer.running, timer.endsAt, notify])
+
+  // Soft tick in the last 5 seconds of each slot.
+  useEffect(() => {
+    if (!timer.running) return
+    const id = setInterval(() => {
+      const left = remainingOf(timer)
+      if (left > 0 && left <= 5200) sfx('tick')
+    }, 1000)
+    return () => clearInterval(id)
+  }, [timer])
+
+  // Celebrate when the whole session is over.
+  const wasFinished = useRef(isFinished(timer))
+  useEffect(() => {
+    const fin = isFinished(timer)
+    if (fin && !wasFinished.current) setTimeout(() => sfx('fanfare'), 350)
+    wasFinished.current = fin
+  }, [timer])
 
   // Drop timer items whose sub-task no longer exists (step regenerated, bubble purged…).
   useEffect(() => {
@@ -190,7 +253,13 @@ export default function App() {
     }
     setBusy(key)
     setAiError(null)
-    try { await fn() } catch (e) { setAiError({ msg: errorMessage(e), settings: needsSettings(e) }) }
+    try {
+      await fn()
+      sfx('magic')
+    } catch (e) {
+      sfx('error')
+      setAiError({ msg: errorMessage(e), settings: needsSettings(e) })
+    }
     setBusy(null)
   }
 
@@ -281,11 +350,15 @@ export default function App() {
 
   return (
     <div className="app">
-      <div className="sky" aria-hidden="true" />
+      <div className="sky" aria-hidden="true">
+        {!reducedMotion && FIZZ.map((f, i) => (
+          <span key={i} className="fizz" style={{ left: f.left, width: f.size, height: f.size, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s`, '--sway': `${f.sway}px` }} />
+        ))}
+      </div>
 
       <header className="top">
         <div className="brand">
-          <h1>Bubbulú</h1>
+          <h1><Logo size={30} className="brand-logo" />Bubbulú</h1>
           <p>{active.length} flotando · {doneCount} cumplidas</p>
         </div>
         <div className="top-actions">
@@ -357,9 +430,9 @@ export default function App() {
         <Timer
           timer={timer}
           data={data}
-          onToggleRun={() => setTimer(t => toggleRun(t))}
+          onToggleRun={() => { sfx(timer.running ? 'pause' : 'start'); setTimer(t => toggleRun(t)) }}
           onDone={timerDone}
-          onSkip={() => setTimer(t => advance(t, 'skipped'))}
+          onSkip={() => { sfx('whoosh'); setTimer(t => advance(t, 'skipped')) }}
           onRemove={i => setTimer(t => removeAt(t, i))}
           onClear={() => setTimer(emptyTimer())}
           onRetry={() => setTimer(t => retryUnfinished(t))}
@@ -383,6 +456,7 @@ export default function App() {
       )}
 
       <Toast toast={toast} onClose={closeToast} />
+      {splash && <Splash onDone={endSplash} />}
     </div>
   )
 }
