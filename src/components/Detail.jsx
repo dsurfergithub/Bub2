@@ -3,10 +3,21 @@ import Sheet from './Sheet'
 import EditableText from './EditableText'
 import { daysSince, fmtDate, hexToRgb, isDormant, uid } from '../lib/util'
 import { MAX_SLOTS } from '../lib/timer'
+import { sfx } from '../lib/feedback'
 
 function Check({ done, onToggle, label }) {
+  const [pop, setPop] = useState(false)
+  useEffect(() => {
+    if (!pop) return
+    const t = setTimeout(() => setPop(false), 900)
+    return () => clearTimeout(t)
+  }, [pop])
+  const click = () => {
+    if (!done) { sfx('check'); setPop(true) }
+    onToggle()
+  }
   return (
-    <button className={`check ${done ? 'on' : ''}`} onClick={onToggle} role="checkbox" aria-checked={done} aria-label={label}>
+    <button className={`check ${done ? 'on' : ''} ${pop ? 'pop' : ''}`} onClick={click} role="checkbox" aria-checked={done} aria-label={label}>
       {done && '✓'}
     </button>
   )
@@ -41,7 +52,7 @@ function Step({ nodo, index, busy, inQueue, freeSlots, onUpdateNodo, onRemove, o
   const setMicro = fn => onUpdateNodo(n => ({ ...n, micro: fn(n.micro) }))
 
   return (
-    <li className={`step ${nodo.completado ? 'done' : ''}`}>
+    <li className={`step ${nodo.completado ? 'done' : ''}`} style={{ '--i': index }}>
       <div className="step-row">
         <Check done={nodo.completado} label={`Paso ${index + 1} hecho`} onToggle={() => onUpdateNodo(n => ({ ...n, completado: !n.completado }))} />
         <EditableText className="step-text" value={nodo.texto} label="Editar paso" onSave={texto => onUpdateNodo(n => ({ ...n, texto }))} />
@@ -53,8 +64,8 @@ function Step({ nodo, index, busy, inQueue, freeSlots, onUpdateNodo, onRemove, o
         <div className="step-body">
           {nodo.micro.length > 0 && (
             <ul className="micro-list">
-              {nodo.micro.map(m => (
-                <li key={m.id} className={`micro ${m.completado ? 'done' : ''}`}>
+              {nodo.micro.map((m, j) => (
+                <li key={m.id} className={`micro ${m.completado ? 'done' : ''}`} style={{ '--i': j }}>
                   <Check done={m.completado} label="Subtarea hecha" onToggle={() => onToggleMicro(m.id)} />
                   <EditableText className="micro-text" value={m.texto} label="Editar subtarea" onSave={texto => setMicro(list => list.map(x => (x.id === m.id ? { ...x, texto } : x)))} />
                   {inQueue.has(m.id) && <span className="pill subtle" title="En el minutero">⏱</span>}

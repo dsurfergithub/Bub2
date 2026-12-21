@@ -128,6 +128,8 @@ export const DEFAULT_SETTINGS = {
   provider: 'groq',
   keys: { groq: '', gemini: '' },
   models: { groq: 'llama-3.3-70b-versatile', gemini: 'gemini-2.5-flash' },
+  sound: true,
+  haptics: true,
 }
 
 export function loadSettings() {
@@ -136,6 +138,8 @@ export function loadSettings() {
     provider: s.provider === 'gemini' ? 'gemini' : 'groq',
     keys: { ...DEFAULT_SETTINGS.keys, ...(s.keys || {}) },
     models: { ...DEFAULT_SETTINGS.models, ...(s.models || {}) },
+    sound: s.sound !== false,
+    haptics: s.haptics !== false,
   }
 }
 export const saveSettings = s => writeJSON(SETTINGS_KEY, s)

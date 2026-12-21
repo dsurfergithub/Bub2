@@ -3,6 +3,7 @@ import Sheet from './Sheet'
 import { PROVIDERS, errorMessage, listModels } from '../lib/ai'
 import { PALETTE } from '../lib/storage'
 import { hexToRgb, uid } from '../lib/util'
+import { sfx } from '../lib/feedback'
 
 const EMOJI_IDEAS = ['💼', '🏠', '❤️', '💡', '🎯', '📚', '💪', '🧘', '💸', '🛒', '✈️', '🎨', '🔥', '🌱', '🫧', '⭐']
 
@@ -142,6 +143,21 @@ export default function Settings({ settings, setSettings, categories, onCategori
   return (
     <Sheet title="Ajustes" onClose={onClose} className="settings">
       <AISection settings={settings} setSettings={setSettings} notice={notice} />
+
+      <section className="settings-section" aria-labelledby="fx-h">
+        <h3 id="fx-h" className="section-title">Sonido y vibración</h3>
+        <label className="toggle">
+          <input type="checkbox" checked={settings.sound} onChange={e => setSettings(s => ({ ...s, sound: e.target.checked }))} />
+          <span>Sonidos (burbujas, pasos, minutero)</span>
+        </label>
+        <label className="toggle">
+          <input type="checkbox" checked={settings.haptics} onChange={e => setSettings(s => ({ ...s, haptics: e.target.checked }))} />
+          <span>Vibración en el móvil</span>
+        </label>
+        <button className="btn soft" onClick={() => { sfx('pop'); setTimeout(() => sfx('magic'), 250) }} disabled={!settings.sound && !settings.haptics}>
+          🔊 Probar
+        </button>
+      </section>
 
       <section className="settings-section" aria-labelledby="cat-h">
         <h3 id="cat-h" className="section-title">Categorías</h3>

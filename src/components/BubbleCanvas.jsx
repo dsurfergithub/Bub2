@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { fmtDate, hexToRgb, isDormant, isReady } from '../lib/util'
+import { sfx } from '../lib/feedback'
 
 const PRESS_MS = 1500
 const TAP_MS = 300
@@ -37,6 +38,8 @@ export default function BubbleCanvas({ thoughts, categories, onOpen, onComplete,
   const sim = useRef(new Map())
   const nodes = useRef(new Map())
   const press = useRef(null)
+  const initialIds = useRef(null)
+  if (!initialIds.current) initialIds.current = new Set(thoughts.map(t => t.id))
   const [box, setBox] = useState({ w: 390, h: 640 })
   const [pressing, setPressing] = useState(null)
   const [popping, setPopping] = useState(null)
@@ -132,7 +135,7 @@ export default function BubbleCanvas({ thoughts, categories, onOpen, onComplete,
     const key = `${id}-${Date.now()}`
     setPopping(id)
     setBursts(b => [...b, { key, x: s.x, y: s.y, color }])
-    if (navigator.vibrate) navigator.vibrate(30)
+    sfx('pop')
     setTimeout(() => { setPopping(null); onComplete(id) }, reducedMotion ? 150 : 420)
     setTimeout(() => setBursts(b => b.filter(x => x.key !== key)), 900)
   }
@@ -194,7 +197,7 @@ export default function BubbleCanvas({ thoughts, categories, onOpen, onComplete,
             <div
               key={t.id}
               ref={el => (el ? nodes.current.set(t.id, el) : nodes.current.delete(t.id))}
-              className="bubble-pos"
+              className={`bubble-pos ${initialIds.current.has(t.id) ? '' : 'is-new'}`}
               style={{ width: s.size, height: s.size, transform: `translate3d(${s.x - s.size / 2}px,${s.y - s.size / 2}px,0)`, '--rgb': hexToRgb(c?.color) }}
             >
               <div
