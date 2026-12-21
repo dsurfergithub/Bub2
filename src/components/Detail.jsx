@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Sheet from './Sheet'
 import EditableText from './EditableText'
-import { daysSince, fmtDate, hexToRgb, isDormant, uid } from '../lib/util'
+import { daysSince, fmtDate, hexToRgb, isDormant, progressOf, uid } from '../lib/util'
 import { MAX_SLOTS } from '../lib/timer'
 import { sfx } from '../lib/feedback'
 
@@ -140,6 +140,17 @@ export default function Detail({
       <h2 id="detail-title" className="detail-title">
         <EditableText multiline maxLength={500} value={thought.texto} label="Editar pensamiento" onSave={texto => onUpdate(t => ({ ...t, texto }))} />
       </h2>
+
+      {thought.nodos.length > 0 && (() => {
+        const p = progressOf(thought)
+        return (
+          <div className={`progress ${p >= 1 ? 'full' : ''}`} style={{ '--rgb': hexToRgb(cat?.color), '--p': p }}
+            role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p * 100)} aria-label="Avance">
+            <span className="progress-bar" />
+            <span className="progress-label">{p >= 1 ? '✨ Todo hecho · ¡ya puedes explotarla!' : `${Math.round(p * 100)}% hecho`}</span>
+          </div>
+        )
+      })()}
 
       {dormant && (
         thought.dormantMsg

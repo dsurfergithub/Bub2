@@ -26,6 +26,25 @@ export const isDormant = t => t.estado === 'activo' && daysSince(t.fecha) >= 7
 
 export const isReady = t => t.nodos?.length > 0 && t.nodos.every(n => n.completado)
 
+/**
+ * Progress from 0 to 1. A step counts as 1 when done; otherwise its 2-minute
+ * sub-tasks count as the fraction of them that are done.
+ */
+export const progressOf = t => {
+  if (!t.nodos?.length) return 0
+  const sum = t.nodos.reduce((acc, n) => {
+    if (n.completado) return acc + 1
+    if (!n.micro?.length) return acc
+    return acc + n.micro.filter(m => m.completado).length / n.micro.length
+  }, 0)
+  return sum / t.nodos.length
+}
+
+export const isInProgress = t => {
+  const p = progressOf(t)
+  return p > 0 && p < 1
+}
+
 /** Hex (#rrggbb) → "r,g,b" so CSS can build rgba() from one value. */
 export const hexToRgb = hex => {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || '')

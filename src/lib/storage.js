@@ -8,7 +8,14 @@ const TIMER_KEY = 'bubbulu_timer'
 export const PALETTE = [
   '#63b3ed', '#34d399', '#fbbf24', '#f87171',
   '#a78bfa', '#f472b6', '#2dd4bf', '#fb923c',
+  '#a3e635', '#38bdf8', '#e879f9', '#cbd5e1',
 ]
+
+export const COLOR_NAMES = {
+  '#63b3ed': 'Azul', '#34d399': 'Verde', '#fbbf24': 'Ámbar', '#f87171': 'Rojo',
+  '#a78bfa': 'Violeta', '#f472b6': 'Rosa', '#2dd4bf': 'Turquesa', '#fb923c': 'Naranja',
+  '#a3e635': 'Lima', '#38bdf8': 'Cielo', '#e879f9': 'Fucsia', '#cbd5e1': 'Plata',
+}
 
 export const DEFAULT_CATEGORIES = [
   { id: 'calma',      nombre: 'Calmado',           emoji: '🪴', color: '#34d399' },

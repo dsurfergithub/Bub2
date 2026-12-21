@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Sheet from './Sheet'
 import { PROVIDERS, errorMessage, listModels } from '../lib/ai'
-import { PALETTE } from '../lib/storage'
+import { COLOR_NAMES, PALETTE } from '../lib/storage'
 import { hexToRgb, uid } from '../lib/util'
 import { sfx } from '../lib/feedback'
 
@@ -106,6 +106,7 @@ function CategoryRow({ c, canDelete, onChange, onDelete }) {
         <input className="cat-name" value={c.nombre} maxLength={40} aria-label="Nombre de la categoría"
           onChange={e => onChange({ nombre: e.target.value })}
           onBlur={e => { if (!e.target.value.trim()) onChange({ nombre: 'Sin nombre' }) }} />
+        <button className="cat-color" onClick={() => setOpen(o => !o)} aria-label={`Color de ${c.nombre}: ${COLOR_NAMES[c.color] || c.color}. Cambiar`} />
         <button className="icon-btn small" onClick={onDelete} disabled={!canDelete} aria-label={`Borrar ${c.nombre}`}>🗑</button>
       </div>
       {open && (
@@ -119,12 +120,20 @@ function CategoryRow({ c, canDelete, onChange, onDelete }) {
           <div className="emoji-ideas">
             {EMOJI_IDEAS.map(em => <button key={em} onClick={() => onChange({ emoji: em })} aria-label={`Usar ${em}`}>{em}</button>)}
           </div>
+          <span className="field-label">Color · {COLOR_NAMES[c.color] || 'Personalizado'}</span>
           <div className="swatches" role="radiogroup" aria-label="Color">
             {PALETTE.map(col => (
-              <button key={col} role="radio" aria-checked={c.color === col} aria-label={`Color ${col}`}
+              <button key={col} role="radio" aria-checked={c.color === col} aria-label={COLOR_NAMES[col]} title={COLOR_NAMES[col]}
                 className={`swatch ${c.color === col ? 'on' : ''}`} style={{ '--rgb': hexToRgb(col) }}
                 onClick={() => onChange({ color: col })} />
             ))}
+            <label className={`swatch custom ${PALETTE.includes(c.color) ? '' : 'on'}`} title="Elegir otro color" style={{ '--rgb': hexToRgb(c.color) }}>
+              <input type="color" value={c.color} onChange={e => onChange({ color: e.target.value })} aria-label="Elegir cualquier color" />
+            </label>
+          </div>
+          <div className="cat-preview" aria-hidden="true">
+            <span className="cat-preview-bubble"><span>{c.emoji}</span></span>
+            <span className="muted small">Así se verán sus burbujas</span>
           </div>
         </div>
       )}
@@ -161,7 +170,7 @@ export default function Settings({ settings, setSettings, categories, onCategori
 
       <section className="settings-section" aria-labelledby="cat-h">
         <h3 id="cat-h" className="section-title">Categorías</h3>
-        <p className="muted small">Toca el símbolo para cambiarlo junto con el color.</p>
+        <p className="muted small">Toca el símbolo o el círculo de color para cambiarlos.</p>
         <ul className="cat-list">
           {categories.map(c => (
             <CategoryRow key={c.id} c={c} canDelete={categories.length > 1} onChange={change(c.id)} onDelete={() => onDeleteCategory(c.id)} />
